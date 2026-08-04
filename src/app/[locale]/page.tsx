@@ -24,12 +24,21 @@ export default async function LocaleHome({ params, searchParams }: PageProps) {
   const selectedProvince = query.province ?? "";
   const selectedZone = query.zone ?? "";
   const selectedType = query.type ?? "";
-  const featured = listFeaturedProperties();
-  const properties = listProperties({
-    province: selectedProvince,
-    zone: selectedZone,
-    type: selectedType,
-  });
+  const [featured, properties, allActiveProperties] = await Promise.all([
+    listFeaturedProperties(),
+    listProperties({
+      province: selectedProvince,
+      zone: selectedZone,
+      type: selectedType,
+    }),
+    listProperties(),
+  ]);
+  const provinceCounts = new Map<string, number>();
+  const zoneCounts = new Map<string, number>();
+  for (const property of allActiveProperties) {
+    provinceCounts.set(property.province, (provinceCounts.get(property.province) ?? 0) + 1);
+    zoneCounts.set(`${property.province}:${property.zone}`, (zoneCounts.get(`${property.province}:${property.zone}`) ?? 0) + 1);
+  }
   const visibleZones = selectedProvince ? zones.filter((zone) => zone.province === selectedProvince) : zones;
 
   return (
@@ -117,7 +126,7 @@ export default async function LocaleHome({ params, searchParams }: PageProps) {
         </div>
         <div className="province-grid">
           {provinces.map((province) => {
-            const count = listProperties({ province: province.slug }).length;
+            const count = provinceCounts.get(province.slug) ?? 0;
             return (
               <Link className="province-chip" href={`/${locale}?province=${province.slug}#properties`} key={province.slug}>
                 <strong>{province.name}</strong>
@@ -141,7 +150,7 @@ export default async function LocaleHome({ params, searchParams }: PageProps) {
                 key={zone.slug}
               >
                 <strong>{zone.name}</strong>
-                <span>{listProperties({ province: selectedProvince, zone: zone.slug }).length} propiedades</span>
+                <span>{zoneCounts.get(`${selectedProvince}:${zone.slug}`) ?? 0} propiedades</span>
               </Link>
             ))}
           </div>
