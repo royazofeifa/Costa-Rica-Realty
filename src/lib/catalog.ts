@@ -35,6 +35,7 @@ export type PropertyRecord = {
   featured: boolean;
   coverImage: string;
   images: string[];
+  youtubeUrl: string;
   features: string[];
   translations: Record<Locale, PropertyTranslation>;
   createdAt: string;
@@ -109,4 +110,27 @@ export function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
+}
+
+export function getYouTubeEmbedUrl(value: string) {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, "");
+    let videoId = "";
+
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    }
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (url.pathname === "/watch") videoId = url.searchParams.get("v") ?? "";
+      if (url.pathname.startsWith("/shorts/") || url.pathname.startsWith("/embed/")) {
+        videoId = url.pathname.split("/").filter(Boolean)[1] ?? "";
+      }
+    }
+
+    return /^[a-zA-Z0-9_-]{11}$/.test(videoId) ? `https://www.youtube.com/embed/${videoId}` : "";
+  } catch {
+    return "";
+  }
 }

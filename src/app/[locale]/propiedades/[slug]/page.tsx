@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Bath, BedDouble, CheckCircle2, MapPin, MessageCircle, Ruler } from "lucide-react";
+import { Bath, BedDouble, CheckCircle2, MapPin, MessageCircle, PlayCircle, Ruler } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Gallery } from "@/components/Gallery";
 import { PropertyCard } from "@/components/PropertyCard";
 import { getPropertyBySlug, listProperties } from "@/lib/db";
 import { dictionaries, isLocale, type Locale } from "@/lib/locales";
-import { formatLocalizedPrice, provinceName, typeLabel, zoneName } from "@/lib/catalog";
+import { formatLocalizedPrice, getYouTubeEmbedUrl, provinceName, typeLabel, zoneName } from "@/lib/catalog";
 import { getExchangeRate } from "@/lib/exchange";
 
 export const runtime = "nodejs";
@@ -16,10 +16,11 @@ export default async function PropertyDetail({ params }: { params: Promise<{ loc
   const locale: Locale = isLocale(resolvedParams.locale) ? resolvedParams.locale : "es";
   const dict = dictionaries[locale];
   const exchangeRate = await getExchangeRate();
-  const property = getPropertyBySlug(resolvedParams.slug);
+  const property = await getPropertyBySlug(resolvedParams.slug);
   if (!property) notFound();
   const translation = property.translations[locale] ?? property.translations.es;
-  const related = listProperties({ province: property.province })
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(property.youtubeUrl);
+  const related = (await listProperties({ province: property.province }))
     .filter((item) => item.id !== property.id)
     .slice(0, 3);
   const whatsapp = `https://wa.me/50683335665?text=${encodeURIComponent(
@@ -39,6 +40,20 @@ export default async function PropertyDetail({ params }: { params: Promise<{ loc
             {translation.description}
           </p>
           <Gallery images={property.images} title={translation.title} />
+          {youtubeEmbedUrl ? (
+            <section className="video-section" aria-label="Video de la propiedad">
+              <div className="row-actions">
+                <PlayCircle size={22} />
+                <h2>Video</h2>
+              </div>
+              <iframe
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                src={youtubeEmbedUrl}
+                title={`Video - ${translation.title}`}
+              />
+            </section>
+          ) : null}
         </div>
         <aside className="property-summary">
           <div>

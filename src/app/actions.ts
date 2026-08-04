@@ -7,6 +7,7 @@ import { deleteProperty, saveProperty } from "@/lib/db";
 import { createAdminSession, destroyAdminSession, requireAdmin, verifyAdminCredentials } from "@/lib/auth";
 import { slugify, type PropertyInput, type PropertyStatus, type PropertyType } from "@/lib/catalog";
 import { buildTranslationsFromForm, translateFromSpanish } from "@/lib/translations";
+import { uploadPropertyPhotos } from "@/lib/storage";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -21,11 +22,21 @@ export async function savePropertyAction(formData: FormData) {
   await requireAdmin(locale);
   const id = number(formData, "id") || undefined;
   const titleEs = text(formData, "title_es") || "Nueva propiedad";
-  const images = text(formData, "images")
+  const slug = text(formData, "slug") || slugify(titleEs);
+  const urlImages = text(formData, "images")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const coverImage = text(formData, "coverImage") || images[0] || "";
+  const uploadedImages = await uploadPropertyPhotos(
+    formData.getAll("photoFiles").filter((item): item is File => item instanceof File),
+    slug,
+  );
+  const images = [...urlImages, ...uploadedImages].slice(0, 10);
+  if (urlImages.length + uploadedImages.length > 10) {
+    throw new Error("Cada propiedad puede tener maximo 10 fotos.");
+  }
+  const savedCoverImage = text(formData, "coverImage");
+  const coverImage = images.includes(savedCoverImage) ? savedCoverImage : images[0] || "";
   const features = text(formData, "features")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -52,7 +63,7 @@ export async function savePropertyAction(formData: FormData) {
 
   const property: PropertyInput = {
     id,
-    slug: text(formData, "slug") || slugify(titleEs),
+    slug,
     province: text(formData, "province"),
     zone: text(formData, "zone"),
     type: text(formData, "type") as PropertyType,
@@ -65,11 +76,12 @@ export async function savePropertyAction(formData: FormData) {
     featured: formData.get("featured") === "on",
     coverImage,
     images: images.length ? images : [coverImage].filter(Boolean),
+    youtubeUrl: text(formData, "youtubeUrl"),
     features,
     translations,
   };
 
-  saveProperty(property);
+  await saveProperty(property);
   revalidatePath("/");
   redirect(`/${locale}/admin`);
 }
@@ -78,7 +90,7 @@ export async function deletePropertyAction(formData: FormData) {
   const id = number(formData, "id");
   const locale = (text(formData, "locale") || "es") as Locale;
   await requireAdmin(locale);
-  if (id) deleteProperty(id);
+  if (id) await deleteProperty(id);
   revalidatePath("/");
   redirect(`/${locale}/admin`);
 }

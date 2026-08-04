@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Costa Rica Realty
 
-## Getting Started
+Plataforma de propiedades con dos partes separadas:
 
-First, run the development server:
+- `frontend/`: sitio publico estatico para GitHub Pages.
+- aplicacion Next.js en la raiz: backend, API y panel administrativo que puede ejecutarse desde un disco externo.
+
+## Desarrollo local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000/es`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+La API publica de solo lectura queda disponible en:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+GET /api/properties
+GET /api/properties/:slug
+```
 
-## Learn More
+Configura `PUBLIC_FRONTEND_ORIGINS` con los origenes autorizados. La API no permite escrituras; la administracion sigue protegida por sesion.
 
-To learn more about Next.js, take a look at the following resources:
+## Frontend en GitHub Pages
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cd frontend
+npm install
+VITE_API_URL=http://localhost:3000 npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+El workflow `.github/workflows/deploy-pages.yml` compila y publica `frontend/` cuando los cambios llegan a `main`. Antes de activarlo, crea estas variables del repositorio en **Settings > Secrets and variables > Actions > Variables**:
 
-## Deploy on Vercel
+```text
+VITE_API_URL=https://URL-PUBLICA-DEL-BACKEND
+VITE_ADMIN_URL=https://URL-PUBLICA-DEL-BACKEND/es/admin/login
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+El backend debe exponerse mediante HTTPS con un tunel o proxy seguro. No uses una direccion `localhost` en las variables de GitHub.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Administracion
+
+El panel esta en `/es/admin`. Configura estas variables:
+
+```env
+ADMIN_USERNAME=RALEX1914
+ADMIN_PASSWORD=tu_clave
+AUTH_SECRET=una_clave_larga_aleatoria
+```
+
+Desde el formulario puedes:
+
+- Cargar maximo 10 fotos por propiedad.
+- Pegar URLs de fotos existentes.
+- Escoger portada entre las fotos ya guardadas.
+- Agregar un enlace opcional de YouTube.
+- Traducir contenido desde espanol si configuras OpenAI.
+
+## Opcion alternativa: Vercel + Supabase
+
+1. Crea un proyecto en Supabase.
+2. Ejecuta `data/supabase-postgres-schema.sql` en el SQL Editor de Supabase. Esto crea tablas, politicas y el bucket publico `property-photos`.
+3. Opcional: ejecuta `data/supabase-seed.sql` para cargar ejemplos.
+4. Sube el proyecto a GitHub.
+5. Importa el repositorio en Vercel como proyecto Next.js.
+6. Agrega estas variables en Vercel:
+
+```env
+ADMIN_USERNAME=RALEX1914
+ADMIN_PASSWORD=tu_clave
+AUTH_SECRET=una_clave_larga_aleatoria
+SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key
+SUPABASE_STORAGE_BUCKET=property-photos
+EXCHANGE_RATE_CRC_PER_USD=520
+```
+
+La clave `SUPABASE_SERVICE_ROLE_KEY` debe quedarse solo en el servidor/Vercel. No la pongas en codigo publico ni en variables `NEXT_PUBLIC_*`.
+
+## YouTube
+
+El campo acepta enlaces tipo:
+
+- `https://www.youtube.com/watch?v=VIDEO_ID`
+- `https://youtu.be/VIDEO_ID`
+- `https://www.youtube.com/shorts/VIDEO_ID`
+
+Si el campo esta vacio, la pagina simplemente no muestra video.

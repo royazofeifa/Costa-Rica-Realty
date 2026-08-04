@@ -13,6 +13,7 @@ create table if not exists properties (
   featured integer not null default 0,
   cover_image text not null,
   images_json text not null,
+  youtube_url text not null default '',
   features_json text not null,
   translations_json text not null,
   created_at text not null default current_timestamp,

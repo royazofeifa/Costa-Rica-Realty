@@ -25,6 +25,7 @@ function emptyTranslations(property?: PropertyRecord) {
 export function PropertyForm({ property, locale }: { property?: PropertyRecord; locale: Locale }) {
   const [imagesText, setImagesText] = useState((property?.images ?? [fallbackImage]).join("\n"));
   const [coverImage, setCoverImage] = useState(property?.coverImage ?? fallbackImage);
+  const [selectedPhotoCount, setSelectedPhotoCount] = useState(0);
   const [translations, setTranslations] = useState(emptyTranslations(property));
   const [translationError, setTranslationError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -36,6 +37,7 @@ export function PropertyForm({ property, locale }: { property?: PropertyRecord; 
         .filter(Boolean),
     [imagesText],
   );
+  const photoLimitReached = images.length + selectedPhotoCount > 10;
 
   function updateTranslation(item: Locale, key: keyof PropertyTranslation, value: string) {
     setTranslations((current) => ({
@@ -135,8 +137,23 @@ export function PropertyForm({ property, locale }: { property?: PropertyRecord; 
       </div>
 
       <div className="field full">
-        <label>Fotos (una URL por linea)</label>
+        <label>Fotos existentes o por URL (maximo 10 en total)</label>
         <textarea className="textarea" name="images" value={imagesText} onChange={(event) => setImagesText(event.target.value)} />
+      </div>
+
+      <div className="field full">
+        <label>Subir fotos nuevas</label>
+        <input
+          accept="image/*"
+          className="input"
+          multiple
+          name="photoFiles"
+          onChange={(event) => setSelectedPhotoCount(event.currentTarget.files?.length ?? 0)}
+          type="file"
+        />
+        <span className={photoLimitReached ? "field-note warning" : "field-note"}>
+          {images.length + selectedPhotoCount}/10 fotos seleccionadas. Las fotos nuevas se guardan en Supabase Storage al guardar.
+        </span>
       </div>
 
       <div className="image-picker full">
@@ -153,6 +170,16 @@ export function PropertyForm({ property, locale }: { property?: PropertyRecord; 
             <span>{image}</span>
           </label>
         ))}
+      </div>
+
+      <div className="field full">
+        <label>Enlace de YouTube opcional</label>
+        <input
+          className="input"
+          name="youtubeUrl"
+          defaultValue={property?.youtubeUrl ?? ""}
+          placeholder="https://www.youtube.com/watch?v=..."
+        />
       </div>
 
       <div className="locale-box full">
@@ -230,7 +257,7 @@ export function PropertyForm({ property, locale }: { property?: PropertyRecord; 
       </div>
 
       <div className="row-actions full">
-        <button className="button" type="submit">
+        <button className="button" disabled={photoLimitReached} type="submit">
           Guardar propiedad
         </button>
       </div>

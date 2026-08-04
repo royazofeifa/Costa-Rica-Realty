@@ -14,7 +14,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   const locale: Locale = isLocale(resolvedParams.locale) ? resolvedParams.locale : "es";
   await requireAdmin(locale);
   const dict = dictionaries[locale];
-  const properties = listProperties({ includeInactive: true });
+  const properties = await listProperties({ includeInactive: true });
 
   return (
     <div className="site-shell" dir={locale === "he" ? "rtl" : "ltr"}>

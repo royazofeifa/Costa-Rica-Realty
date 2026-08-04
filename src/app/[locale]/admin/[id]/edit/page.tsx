@@ -13,7 +13,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ l
   const locale: Locale = isLocale(resolvedParams.locale) ? resolvedParams.locale : "es";
   await requireAdmin(locale);
   const dict = dictionaries[locale];
-  const property = getPropertyById(Number(resolvedParams.id));
+  const property = await getPropertyById(Number(resolvedParams.id));
   if (!property) notFound();
   return (
     <div className="site-shell" dir={locale === "he" ? "rtl" : "ltr"}>
